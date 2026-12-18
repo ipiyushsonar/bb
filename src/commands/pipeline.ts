@@ -19,8 +19,9 @@ Commands:
   list   [--limit N] [--branch B] [--status S] [--json] [--repo WS/REPO]
   view   <uuid|build> [--json] [--repo WS/REPO]
   steps  <uuid|build> [--json] [--repo WS/REPO]
-  logs   <uuid|build> [--step N|uuid] [--repo WS/REPO]
+  logs   <uuid|build> [--step N|uuid] [--tail N | --head N] [--repo WS/REPO]
   run    --branch B [--pattern P] [--var KEY=VALUE ...] [--dry-run] [--yes] [--repo WS/REPO]
+  rerun  <uuid|build> [--dry-run] [--yes] [--repo WS/REPO]
   stop   <uuid|build> [--dry-run] [--yes] [--repo WS/REPO]`;
 
 const LIST_FIELDS =
@@ -171,10 +172,17 @@ async function cmdPipelineSteps(argv: string[]): Promise<void> {
 async function cmdPipelineLogs(argv: string[]): Promise<void> {
   const { opts, args } = parseOptions(argv, {
     "--step": { key: "step", takesValue: true },
+    "--tail": { key: "tail", takesValue: true },
+    "--head": { key: "head", takesValue: true },
     "--repo": { key: "repo", takesValue: true },
   });
   const id = requireArg(args, "logs");
   const repo = repoSlug(str(opts, "repo"));
+  const tailRaw = str(opts, "tail");
+  const headRaw = str(opts, "head");
+  if (tailRaw && headRaw) throw new CliError("use --tail or --head, not both", 2);
+  const tail = tailRaw ? parsePositiveInt(tailRaw, "--tail") : undefined;
+  const head = headRaw ? parsePositiveInt(headRaw, "--head") : undefined;
   const p = await resolvePipeline(repo, id);
   const steps = await listSteps(repo, p.uuid);
   if (steps.length === 0) {
@@ -201,7 +209,12 @@ async function cmdPipelineLogs(argv: string[]): Promise<void> {
     const res = await request(repo, `pipelines/${encodeURIComponent(p.uuid)}/steps/${encodeURIComponent(step.uuid)}/log`, {
       accept: "*/*",
     });
-    const text = await res.text();
+    let text = await res.text();
+    if (head !== undefined || tail !== undefined) {
+      const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
+      const picked = head !== undefined ? lines.slice(0, head) : lines.slice(-(tail as number));
+      text = picked.join("\n") + "\n";
+    }
     process.stdout.write(text.endsWith("\n") ? text : `${text}\n`);
   }
 }
@@ -249,6 +262,33 @@ async function cmdPipelineRun(argv: string[]): Promise<void> {
   console.log(`Started pipeline #${p.build_number}: ${p.links?.html?.href ?? ""}`);
 }
 
+async function cmdPipelineRerun(argv: string[]): Promise<void> {
+  const { opts, args } = parseOptions(argv, {
+    "--dry-run": { key: "dry-run" },
+    "--yes": { key: "yes" },
+    "--repo": { key: "repo", takesValue: true },
+  });
+  const id = requireArg(args, "rerun");
+  const repo = repoSlug(str(opts, "repo"));
+  const p = await resolvePipeline(repo, id);
+  const target: Record<string, unknown> = {
+    type: p.target?.type ?? "pipeline_ref_target",
+    ref_type: p.target?.ref_type ?? "branch",
+    ref_name: p.target?.ref_name,
+  };
+  if (p.target?.selector) target.selector = p.target.selector;
+  const body = { target };
+
+  if (bool(opts, "dry-run")) {
+    dryRun("POST", repo, "pipelines", body);
+    return;
+  }
+  await confirmOrYes(`Rerun pipeline #${p.build_number} (${p.target?.ref_name ?? ""}) in ${repo}?`, bool(opts, "yes"));
+  const created = await apiJson(repo, "pipelines", { method: "POST", body });
+  const url = created?.links?.html?.href || `https://bitbucket.org/${repo}/pipelines/results/${created?.build_number}`;
+  console.log(`Started rerun as pipeline #${created?.build_number}: ${url}`);
+}
+
 async function cmdPipelineStop(argv: string[]): Promise<void> {
   const { opts, args } = parseOptions(argv, {
     "--dry-run": { key: "dry-run" },
@@ -285,8 +325,9 @@ export async function runPipeline(argv: string[]): Promise<number> {
     case "steps": await cmdPipelineSteps(args); return 0;
     case "logs": await cmdPipelineLogs(args); return 0;
     case "run": await cmdPipelineRun(args); return 0;
+    case "rerun": await cmdPipelineRerun(args); return 0;
     case "stop": await cmdPipelineStop(args); return 0;
     default:
-      throw new CliError(`unknown pipeline subcommand '${sub}' (use list, view, steps, logs, run, stop)`, 2);
+      throw new CliError(`unknown pipeline subcommand '${sub}' (use list, view, steps, logs, run, rerun, stop)`, 2);
   }
 }

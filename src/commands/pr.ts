@@ -18,6 +18,7 @@ Commands:
   unapprove <id> [--dry-run] [--yes] [--repo WS/REPO]
   decline  <id> [--dry-run] [--yes] [--repo WS/REPO]
   merge    <id> [--strategy merge_commit|squash|fast_forward] [--close-source] [--message TEXT] [--dry-run] [--yes]
+  edit     <id> [--title TITLE] [--description TEXT | --body-file FILE] [--dest BRANCH] [--dry-run] [--yes] [--repo WS/REPO]
   checkout <id>
   open     <id> [--repo WS/REPO]
   create   --title TITLE [--dest BRANCH] [--source BRANCH] [--description TEXT | --body-file FILE] [--close-source] [--dry-run] [--yes]`;
@@ -467,6 +468,55 @@ async function cmdPrCreate(argv: string[]): Promise<void> {
   console.log(`Created PR #${pr.id}: ${pr.links?.html?.href ?? ""}`);
 }
 
+async function cmdPrEdit(argv: string[]): Promise<void> {
+  const { opts, args } = parseOptions(argv, {
+    "--title": { key: "title", takesValue: true },
+    "--description": { key: "description", takesValue: true },
+    "--body": { key: "description", takesValue: true },
+    "--body-file": { key: "body-file", takesValue: true },
+    "--dest": { key: "dest", takesValue: true },
+    "--destination": { key: "dest", takesValue: true },
+    "--base": { key: "dest", takesValue: true },
+    "--dry-run": { key: "dry-run" },
+    "--yes": { key: "yes" },
+    "--repo": { key: "repo", takesValue: true },
+  });
+  const id = requireId(args);
+  const repo = repoSlug(str(opts, "repo"));
+  const title = str(opts, "title");
+  const inlineDescription = str(opts, "description");
+  const bodyFile = str(opts, "body-file");
+  const dest = str(opts, "dest");
+  if (inlineDescription !== undefined && bodyFile) {
+    throw new CliError("use --description or --body-file, not both", 2);
+  }
+  const body: Record<string, unknown> = {};
+  if (title !== undefined) {
+    if (!title.trim()) throw new CliError("--title must not be empty", 2);
+    body.title = title;
+  }
+  if (inlineDescription !== undefined) body.description = inlineDescription;
+  if (bodyFile) {
+    try {
+      body.description = readFileSync(bodyFile, "utf8");
+    } catch {
+      throw new CliError(`could not read --body-file: ${bodyFile}`, 2);
+    }
+  }
+  if (dest !== undefined) body.destination = { branch: { name: dest } };
+  if (Object.keys(body).length === 0) {
+    throw new CliError("nothing to edit: pass --title, --description/--body-file or --dest", 2);
+  }
+  const path = `pullrequests/${id}`;
+  if (bool(opts, "dry-run")) {
+    dryRun("PUT", repo, path, body);
+    return;
+  }
+  await confirmOrYes(`Update PR #${id} in ${repo}?`, bool(opts, "yes"));
+  const pr = await apiJson(repo, path, { method: "PUT", body });
+  console.log(`Updated PR #${pr?.id ?? id}: ${pr?.links?.html?.href ?? ""}`);
+}
+
 export async function runPr(argv: string[]): Promise<number> {
   const [sub, ...args] = argv;
   if (!sub) {
@@ -488,12 +538,13 @@ export async function runPr(argv: string[]): Promise<number> {
     case "unapprove": await cmdPrApprove(args, false); return 0;
     case "decline": await cmdPrDecline(args); return 0;
     case "merge": await cmdPrMerge(args); return 0;
+    case "edit": await cmdPrEdit(args); return 0;
     case "checkout": await cmdPrCheckout(args); return 0;
     case "open": await cmdPrOpen(args); return 0;
     case "create": await cmdPrCreate(args); return 0;
     default:
       throw new CliError(
-        `unknown pr subcommand '${sub}' (use list, view, diff, checks, comments, comment, approve, unapprove, decline, merge, checkout, open, create)`,
+        `unknown pr subcommand '${sub}' (use list, view, diff, checks, comments, comment, approve, unapprove, decline, merge, edit, checkout, open, create)`,
         2,
       );
   }

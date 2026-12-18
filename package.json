@@ -1,6 +1,6 @@
 {
   "name": "@ipiyushsonar/bb",
-  "version": "3.0.1",
+  "version": "3.0.2",
   "description": "Bitbucket Cloud CLI: auth, repositories, pull requests, pipelines, issues and raw API access.",
   "license": "MIT",
   "author": "Piyush Sonar",

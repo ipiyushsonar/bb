@@ -47,6 +47,7 @@ bb pr comments <id> [--json]
 bb pr comment <id> -m TEXT [--dry-run] [--yes]
 bb pr approve <id> | bb pr unapprove <id> | bb pr decline <id> [--dry-run] [--yes]
 bb pr merge <id> [--strategy merge_commit|squash|fast_forward] [--close-source] [--message TEXT] [--dry-run] [--yes]
+bb pr edit <id> [--title TITLE] [--description TEXT | --body-file FILE] [--dest BRANCH] [--dry-run] [--yes]
 bb pr checkout <id>
 bb pr open <id>
 bb pr create --title TITLE [--dest BRANCH] [--source BRANCH] [--description TEXT | --body-file FILE] [--close-source] [--dry-run] [--yes]
@@ -60,12 +61,13 @@ bb pr create --title TITLE [--dest BRANCH] [--source BRANCH] [--description TEXT
 bb pipeline list [--limit N] [--branch B] [--status S] [--json]
 bb pipeline view <uuid|build> [--json]
 bb pipeline steps <uuid|build> [--json]
-bb pipeline logs <uuid|build> [--step N|uuid]
+bb pipeline logs <uuid|build> [--step N|uuid] [--tail N | --head N]
 bb pipeline run --branch B [--pattern P] [--var KEY=VALUE ...] [--dry-run] [--yes]
+bb pipeline rerun <uuid|build> [--dry-run] [--yes]
 bb pipeline stop <uuid|build> [--dry-run] [--yes]
 ```
 
-`<uuid|build>` accepts a pipeline UUID (`{...}`) or the numeric build number from `list`. `logs` prints all step logs unless `--step` selects one (1-based index or step UUID). `run` triggers the default pipeline for the branch; `--pattern` selects a custom pipeline, and `--var` is repeatable.
+`<uuid|build>` accepts a pipeline UUID (`{...}`) or the numeric build number from `list`. `logs` prints all step logs unless `--step` selects one (1-based index or step UUID), and `--tail`/`--head` limit it to the last or first N lines. `run` triggers the default pipeline for the branch; `--pattern` selects a custom pipeline, and `--var` is repeatable. `rerun` triggers the same target again (Bitbucket Cloud has no dedicated rerun endpoint).
 
 ## Issues
 
@@ -82,10 +84,10 @@ Issues must be enabled on the repository; Bitbucket has deprecated the Cloud iss
 ## Raw API
 
 ```powershell
-bb api <path> [--method METHOD] [-f key=value ...] [-F key=json ...] [--paginate] [--include]
+bb api <path> [--method METHOD] [-f key=value ...] [-F key=json ...] [-H 'Name: value' ...] [--paginate] [--include]
 ```
 
-`<path>` is relative to `https://api.bitbucket.org/2.0/` (or a full URL). `-f` sends string fields, `-F` parses the value as JSON (`-F key=@file` reads a file as a string), dots create nested objects (`-f content.raw=hello -F parent.id=123`), `--paginate` follows `.next` links and prints the merged `values` array, and `--include` prints the HTTP status first.
+`<path>` is relative to `https://api.bitbucket.org/2.0/` (or a full URL). `-f` sends string fields, `-F` parses the value as JSON (`-F key=@file` reads a file as a string), `-H` adds a request header (repeatable), dots create nested objects (`-f content.raw=hello -F parent.id=123`), `--paginate` follows `.next` links and prints the merged `values` array, and `--include` prints the HTTP status first.
 
 ```powershell
 bb api user

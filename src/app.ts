@@ -1,5 +1,8 @@
 // bb - Bitbucket Cloud command line interface: dispatch and help.
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { CliError } from "./lib/cli.ts";
 import { runApi } from "./commands/api.ts";
 import { runAuth } from "./commands/auth.ts";
@@ -9,14 +12,18 @@ import { runPipeline } from "./commands/pipeline.ts";
 import { runPr } from "./commands/pr.ts";
 import { runRepo } from "./commands/repo.ts";
 
-export const VERSION = "3.0.1";
+const pkg = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "package.json"), "utf8"),
+) as { version?: string };
+
+export const VERSION = pkg.version ?? "0.0.0";
 
 export function usage(): string {
   return `bb - Bitbucket Cloud CLI
 
 Usage:
   bb auth status [--json]
-  bb api <path> [--method METHOD] [-f key=value ...] [-F key=json ...] [--include]
+  bb api <path> [--method METHOD] [-f key=value ...] [-F key=json ...] [-H 'Name: value' ...] [--paginate] [--include]
 
   bb repo [view [WORKSPACE/REPO]] [--json]
   bb repo list [--workspace WS] [--limit N] [--json]
@@ -26,8 +33,9 @@ Usage:
         decline | merge | checkout | open | create   (see 'bb pr --help')
 
   bb pipeline list [--limit N] [--branch B] [--status S] [--json]
-  bb pipeline view | steps | logs <uuid|build> [...]
+  bb pipeline view | steps | logs <uuid|build> [--step N|uuid] [--tail N | --head N]
   bb pipeline run --branch B [--pattern P] [--var KEY=VALUE ...] [--dry-run] [--yes]
+  bb pipeline rerun <uuid|build> [--dry-run] [--yes]
   bb pipeline stop <uuid|build> [--dry-run] [--yes]
 
   bb issue list [--state S] [--limit N] [--json]

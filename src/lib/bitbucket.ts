@@ -52,10 +52,10 @@ export function apiUrl(path: string): string {
 
 export async function requestAbs(
   url: string,
-  opts: { method?: string; body?: unknown; accept?: string } = {},
+  opts: { method?: string; body?: unknown; accept?: string; headers?: Record<string, string> } = {},
 ): Promise<Response> {
-  const { method = "GET", body, accept = "application/json" } = opts;
-  const headers: Record<string, string> = authHeaders(accept);
+  const { method = "GET", body, accept = "application/json", headers: extra } = opts;
+  const headers: Record<string, string> = { ...authHeaders(accept), ...(extra ?? {}) };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const res = await fetch(url, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
   if (!res.ok) {

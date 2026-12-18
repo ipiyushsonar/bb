@@ -9,8 +9,9 @@ const POWERSHELL = `Register-ArgumentCompleter -Native -CommandName bb -ScriptBl
     $subs = @{
         auth       = @('status', 'whoami', '--json', '--help')
         repo       = @('view', 'list', 'clone', '--json', '--limit', '--workspace', '--https', '--dry-run', '--help')
-        pr         = @('list', 'view', 'diff', 'checks', 'comments', 'comment', 'approve', 'unapprove', 'decline', 'merge', 'checkout', 'open', 'create', '--state', '--limit', '--mine', '--reviewing', '--branch', '--search', '--json', '--repo', '--stat', '--message', '--dry-run', '--yes', '--strategy', '--close-source', '--source', '--dest', '--description', '--body-file', '--help')
-        pipeline   = @('list', 'view', 'steps', 'logs', 'run', 'stop', '--limit', '--branch', '--status', '--json', '--repo', '--step', '--pattern', '--var', '--dry-run', '--yes', '--help')
+        pr         = @('list', 'view', 'diff', 'checks', 'comments', 'comment', 'approve', 'unapprove', 'decline', 'merge', 'edit', 'checkout', 'open', 'create', '--state', '--limit', '--mine', '--reviewing', '--branch', '--search', '--json', '--repo', '--stat', '--message', '--dry-run', '--yes', '--strategy', '--close-source', '--source', '--dest', '--description', '--body-file', '--title', '--help')
+        pipeline   = @('list', 'view', 'steps', 'logs', 'run', 'rerun', 'stop', '--limit', '--branch', '--status', '--json', '--repo', '--step', '--tail', '--head', '--pattern', '--var', '--dry-run', '--yes', '--help')
+        api        = @('-X', '--method', '-f', '--field', '-F', '-H', '--header', '-p', '--paginate', '-i', '--include', '--help')
         issue      = @('list', 'view', 'create', 'comment', 'close', '--state', '--limit', '--json', '--repo', '--title', '--content', '--kind', '--message', '--dry-run', '--yes', '--help')
         completion = @('powershell', 'bash')
     }
@@ -32,8 +33,9 @@ const BASH = `_bb_completions() {
     case "\${COMP_WORDS[1]}" in
         auth)      subs="status whoami --json --help" ;;
         repo)      subs="view list clone --json --limit --workspace --https --dry-run --help" ;;
-        pr)        subs="list view diff checks comments comment approve unapprove decline merge checkout open create --state --limit --mine --reviewing --branch --search --json --repo --stat --message --dry-run --yes --strategy --close-source --source --dest --description --body-file --help" ;;
-        pipeline)  subs="list view steps logs run stop --limit --branch --status --json --repo --step --pattern --var --dry-run --yes --help" ;;
+        pr)        subs="list view diff checks comments comment approve unapprove decline merge edit checkout open create --state --limit --mine --reviewing --branch --search --json --repo --stat --message --dry-run --yes --strategy --close-source --source --dest --description --body-file --title --help" ;;
+        pipeline)  subs="list view steps logs run rerun stop --limit --branch --status --json --repo --step --tail --head --pattern --var --dry-run --yes --help" ;;
+        api)       subs="-X --method -f --field -F -H --header -p --paginate -i --include --help" ;;
         issue)     subs="list view create comment close --state --limit --json --repo --title --content --kind --message --dry-run --yes --help" ;;
         completion) subs="powershell bash" ;;
         *)         subs="\${commands}" ;;
