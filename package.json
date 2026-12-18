@@ -30,6 +30,9 @@
   "engines": {
     "node": ">=18"
   },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
+  },
   "scripts": {
     "build": "bun build ./src/bb.ts --outfile ./dist/bb.js --target node --format esm",
     "typecheck": "tsc --noEmit",
