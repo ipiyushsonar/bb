@@ -126,6 +126,18 @@ export async function paginatedUrl(pathWithQuery: string, limit: number): Promis
   return out.slice(0, limit);
 }
 
+export async function paginateAllRepo(repo: string, pathWithQuery: string, pageSize = 50): Promise<any[]> {
+  const out: any[] = [];
+  for (let page = 1; ; page++) {
+    const sep = pathWithQuery.includes("?") ? "&" : "?";
+    const res = await apiJson(repo, `${pathWithQuery}${sep}pagelen=${pageSize}&page=${page}`);
+    const values = (res.values ?? []) as any[];
+    out.push(...values);
+    if (values.length < pageSize) break;
+  }
+  return out;
+}
+
 export function repoFromRemote(url: string): string | null {
   const m = /bitbucket\.org[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/.exec(url.trim());
   return m ? `${m[1]}/${m[2]}` : null;

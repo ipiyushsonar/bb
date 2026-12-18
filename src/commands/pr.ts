@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { bool, CliError, formatTable, parseOptions, parsePositiveInt, requireId, str, utcDate } from "../lib/cli.ts";
-import { apiJson, authHeaders, confirmOrYes, dryRun, escapeQuery, git, getUser, repoSlug } from "../lib/bitbucket.ts";
+import { apiJson, authHeaders, confirmOrYes, dryRun, escapeQuery, git, getUser, paginateAllRepo, repoSlug } from "../lib/bitbucket.ts";
 
 const PR_USAGE = `Usage: bb pr <command>
 
@@ -179,12 +179,8 @@ async function cmdPrDiff(argv: string[]): Promise<void> {
   const spec = `${dest}..${src}`;
 
   if (bool(opts, "stat")) {
-    const res = await fetch(`https://api.bitbucket.org/2.0/repositories/${repo}/diffstat/${spec}`, {
-      headers: authHeaders("application/json"),
-    });
-    if (!res.ok) throw new CliError(`API GET diffstat failed (${res.status})`);
-    const data = (await res.json()) as { values?: any[] };
-    const rows = (data.values ?? []).map((f: any) => {
+    const values = await paginateAllRepo(repo, `diffstat/${spec}`);
+    const rows = values.map((f: any) => {
       const path = f.new?.path ?? f.old?.path ?? "";
       return [String(f.status ?? ""), path, `+${f.lines_added ?? 0}`, `-${f.lines_removed ?? 0}`];
     });
@@ -222,8 +218,7 @@ async function cmdPrChecks(argv: string[]): Promise<void> {
   });
   const id = requireId(args);
   const repo = repoSlug(str(opts, "repo"));
-  const res = await apiJson(repo, `pullrequests/${id}/statuses?pagelen=50`);
-  const values = (res.values ?? []) as any[];
+  const values = await paginateAllRepo(repo, `pullrequests/${id}/statuses`);
 
   if (bool(opts, "json")) {
     console.log(JSON.stringify(values, null, 2));
@@ -248,8 +243,7 @@ async function cmdPrComments(argv: string[]): Promise<void> {
   });
   const id = requireId(args);
   const repo = repoSlug(str(opts, "repo"));
-  const res = await apiJson(repo, `pullrequests/${id}/comments?pagelen=50&sort=created_on`);
-  const values = (res.values ?? []) as any[];
+  const values = await paginateAllRepo(repo, `pullrequests/${id}/comments?sort=created_on`);
 
   if (bool(opts, "json")) {
     console.log(JSON.stringify(values, null, 2));

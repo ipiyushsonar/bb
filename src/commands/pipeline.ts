@@ -1,6 +1,6 @@
 // bb pipeline: Bitbucket Pipelines runs and logs.
 
-import { apiJson, confirmOrYes, dryRun, escapeQuery, paginatedRepo, repoSlug, request } from "../lib/bitbucket.ts";
+import { apiJson, confirmOrYes, dryRun, escapeQuery, paginateAllRepo, paginatedRepo, repoSlug, request } from "../lib/bitbucket.ts";
 import {
   bool,
   CliError,
@@ -56,8 +56,7 @@ async function resolvePipeline(repo: string, idOrUuid: string): Promise<any> {
 }
 
 async function listSteps(repo: string, uuid: string): Promise<any[]> {
-  const res = await apiJson(repo, `pipelines/${encodeURIComponent(uuid)}/steps?pagelen=50`);
-  return (res.values ?? []) as any[];
+  return paginateAllRepo(repo, `pipelines/${encodeURIComponent(uuid)}/steps`);
 }
 
 async function cmdPipelineList(argv: string[]): Promise<void> {

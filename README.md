@@ -52,7 +52,7 @@ bb pr open <id>
 bb pr create --title TITLE [--dest BRANCH] [--source BRANCH] [--description TEXT | --body-file FILE] [--close-source] [--dry-run] [--yes]
 ```
 
-`--dest` defaults to the repository's main branch, and `create` prints `source -> dest` before sending anything. `--branch` filters by source branch (use it to find an open PR for the current branch), and `--body-file` reads the PR description from a file. `diff` renders through `delta` when available on a TTY. List pagination handles limits above Bitbucket's page size of 50.
+`--dest` defaults to the repository's main branch, and `create` prints `source -> dest` before sending anything. `--branch` filters by source branch (use it to find an open PR for the current branch), and `--body-file` reads the PR description from a file. `diff` renders through `delta` when available on a TTY. List, comments, checks, diffstat and pipeline steps all read every page.
 
 ## Pipelines
 
@@ -82,14 +82,22 @@ Issues must be enabled on the repository; Bitbucket has deprecated the Cloud iss
 ## Raw API
 
 ```powershell
-bb api <path> [--method METHOD] [-f key=value ...] [-F key=json ...] [--include]
+bb api <path> [--method METHOD] [-f key=value ...] [-F key=json ...] [--paginate] [--include]
 ```
 
-`<path>` is relative to `https://api.bitbucket.org/2.0/` (or a full URL). `-f` sends string fields, `-F` parses the value as JSON (`-F key=@file` reads a file as a string), dots create nested objects (`-f content.raw=hello -F parent.id=123`), and `--include` prints the HTTP status first.
+`<path>` is relative to `https://api.bitbucket.org/2.0/` (or a full URL). `-f` sends string fields, `-F` parses the value as JSON (`-F key=@file` reads a file as a string), dots create nested objects (`-f content.raw=hello -F parent.id=123`), `--paginate` follows `.next` links and prints the merged `values` array, and `--include` prints the HTTP status first.
 
 ```powershell
 bb api user
 bb api "repositories/acme/widget?fields=name,mainbranch.name"
+bb api --paginate "repositories/acme/widget/pullrequests?state=OPEN"
+```
+
+## Shell completions
+
+```powershell
+bb completion powershell | Out-String | Invoke-Expression   # or save it and dot-source from $PROFILE
+bb completion bash > ~/.local/share/bash-completion/completions/bb
 ```
 
 ## Write safety

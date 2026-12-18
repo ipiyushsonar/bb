@@ -3,12 +3,13 @@
 import { CliError } from "./lib/cli.ts";
 import { runApi } from "./commands/api.ts";
 import { runAuth } from "./commands/auth.ts";
+import { runCompletion } from "./commands/completion.ts";
 import { runIssue } from "./commands/issue.ts";
 import { runPipeline } from "./commands/pipeline.ts";
 import { runPr } from "./commands/pr.ts";
 import { runRepo } from "./commands/repo.ts";
 
-export const VERSION = "3.0.0";
+export const VERSION = "3.0.1";
 
 export function usage(): string {
   return `bb - Bitbucket Cloud CLI
@@ -35,6 +36,7 @@ Usage:
   bb issue comment <id> -m TEXT [--dry-run] [--yes]
   bb issue close <id> [--dry-run] [--yes]
 
+  bb completion powershell|bash
   bb --help | --version
 
 Run 'bb <group> --help' for the commands in a group.
@@ -62,6 +64,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<numb
     case "issue": return await runIssue(rest);
     case "auth": return await runAuth(rest);
     case "api": return await runApi(rest);
+    case "completion": return await runCompletion(rest);
     default:
       throw new CliError(`unknown command '${cmd}' (see 'bb --help')`, 2);
   }
