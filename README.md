@@ -7,6 +7,9 @@ Bitbucket Cloud CLI in Bun/TypeScript: auth, repositories, pull requests, pipeli
 ```powershell
 npm install -g github:ipiyushsonar/bb    # needs bun on PATH for the build step
 bun add -g github:ipiyushsonar/bb
+
+# from GitHub Packages (add //npm.pkg.github.com/:_authToken=<token> with read:packages to ~/.npmrc)
+npm install -g @ipiyushsonar/bb --registry=https://npm.pkg.github.com
 ```
 
 For local development:
