@@ -1,0 +1,45 @@
+{
+  "name": "@ipiyushsonar/bb",
+  "version": "3.0.0",
+  "description": "Bitbucket Cloud CLI: auth, repositories, pull requests, pipelines, issues and raw API access.",
+  "license": "MIT",
+  "author": "Piyush Sonar",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ipiyushsonar/bb.git"
+  },
+  "homepage": "https://github.com/ipiyushsonar/bb#readme",
+  "bugs": {
+    "url": "https://github.com/ipiyushsonar/bb/issues"
+  },
+  "keywords": [
+    "bitbucket",
+    "cli",
+    "pull-requests",
+    "pipelines",
+    "bun"
+  ],
+  "type": "module",
+  "bin": {
+    "bb": "dist/bb.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "bun build ./src/bb.ts --outfile ./dist/bb.js --target node --format esm",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test",
+    "prepare": "bun run build",
+    "prepack": "bun run build"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
